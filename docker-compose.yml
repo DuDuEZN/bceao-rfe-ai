@@ -1,0 +1,63 @@
+name: bceao-rfe-chatbot
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: rfe-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rfe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rfe}
+      POSTGRES_DB: ${POSTGRES_DB:-rfe}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rfe} -d ${POSTGRES_DB:-rfe}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    container_name: rfe-backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rfe}:${POSTGRES_PASSWORD:-rfe}@db:5432/${POSTGRES_DB:-rfe}
+      CORPUS_DEMO_DIR: /app/corpus_demo
+    volumes:
+      - ./docs/corpus_rfe_2025:/app/corpus_demo:ro
+      - uploads:/app/uploads
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: rfe-frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+  # Fournisseur LLM / Vision local (optionnel) : `docker compose --profile ollama up -d`
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rfe-ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  pgdata:
+  uploads:
+  ollama:

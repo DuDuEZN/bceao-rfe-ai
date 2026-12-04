@@ -1,0 +1,27 @@
+[project]
+name = "bceao-rfe-backend"
+version = "0.1.0"
+description = "Backend FastAPI du chatbot réglementaire et d'audit RFE BCEAO/UEMOA (Règlement 06/2024/CM/UEMOA + Instructions 01-15/07/2025/RFE)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0.30",
+    "psycopg[binary]>=3.1",
+    "pgvector>=0.3.4",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "pypdf>=4.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "pytest-asyncio>=0.23"]
+# OCR local des PDF scannés (scripts/ocr_pdfs.py)
+ocr = ["pypdfium2>=4.30", "rapidocr-onnxruntime>=1.3", "opencv-python-headless>=4.9", "pillow>=10", "numpy>=1.26"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
