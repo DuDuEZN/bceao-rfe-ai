@@ -1,0 +1,562 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+
+% ------------------------------------------------------------------
+% Présentation Beamer -- Séminaire scientifique
+% Modèles de comptage à excès de zéros et surdispersion :
+% ventes journalières de fumarate ferreux en officine (Porto-Novo, Bénin)
+% ------------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{makecell}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\definecolor{uacblue}{RGB}{0,84,147}
+\definecolor{uacdark}{RGB}{0,52,92}
+\setbeamercolor{structure}{fg=uacblue}
+\setbeamercolor{frametitle}{bg=uacblue,fg=white}
+\setbeamercolor{title}{bg=uacblue,fg=white}
+\setbeamercolor{block title}{bg=uacblue,fg=white}
+\setbeamercolor{block body}{bg=uacblue!8,fg=black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}[numbered]
+
+% Logo de l'école en bas à droite de chaque diapositive
+\logo{\includegraphics[height=5mm]{logo_unesco_cipma_uac.png}}
+
+\title[Modèles de comptage à excès de zéros]{Modélisation des ventes journalières d'une officine de pharmacie par des modèles de comptage à excès de zéros et surdispersion}
+\subtitle{Comparaison de six spécifications : Poisson, NB, ZIP, ZINB, Hurdle Poisson et Hurdle NB}
+\author[V. EZIN]{Vital EZIN}
+\institute[UAC]{Séminaire scientifique\\Chaire UNESCO CIPMA -- Université d'Abomey-Calavi}
+\date{\today}
+
+\begin{document}
+
+% ============================================================
+\begin{frame}
+  \titlepage
+  \centering
+  \includegraphics[width=0.55\textwidth]{logo_unesco_cipma_uac.png}
+\end{frame}
+
+% ============================================================
+\begin{frame}{Plan}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% ============================================================
+\section{Introduction}
+\begin{frame}{Introduction -- Contexte et problématique}
+  \begin{block}{Gestion des stocks en officine}
+    \begin{itemize}
+      \item Anticiper la demande journalière de chaque spécialité : disponibilité des médicaments \emph{vs} coûts d'inventaire et pertes par surstockage.
+      \item Difficulté accrue pour les produits à faible rotation : comptages discrets, faibles et fréquemment nuls.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Deux anomalies des données de comptage}
+    \begin{itemize}
+      \item \textbf{Surdispersion} : variance $>$ espérance, violation de l'équidispersion de Poisson (Zeileis, Kleiber et Jackman, 2008).
+      \item \textbf{Inflation de zéros} : plus de zéros qu'attendu sous une loi classique (Blasco-Moreno et al., 2019).
+    \end{itemize}
+  \end{block}
+  \begin{alertblock}{Conséquences d'une mauvaise prise en compte}
+    Modèles mal ajustés, erreurs-types sous-estimées, décisions de gestion peu fiables (Cameron et Trivedi, 1998 ; Feng, 2021).
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Introduction -- Modèles alternatifs et objectif}
+  \begin{block}{Extensions de la littérature}
+    \begin{itemize}
+      \item \textbf{Binomiale négative (NB)} pour la surdispersion (Gardner et al., 1995).
+      \item \textbf{ZIP et ZINB} : mélange zéros structurels / zéros d'échantillonnage (Lambert, 1992 ; Greene, 1994).
+      \item \textbf{Hurdle} : processus binaire (franchissement de zéro) + distribution tronquée (Mullahy, 1986).
+    \end{itemize}
+  \end{block}
+  \begin{block}{Positionnement}
+    En Afrique subsaharienne, les modèles à zéros augmentés ont été mobilisés en santé publique, écologie et économie agricole (Nketia et De Souza, 2024 ; Sidumo et al., 2023), mais \textbf{pas encore} sur des données de ventes pharmaceutiques au détail.
+  \end{block}
+  \begin{alertblock}{Objectif}
+    Évaluer et comparer six spécifications de comptage appliquées aux ventes journalières d'une marque de fumarate ferreux dans une officine au Bénin, et en dégager les déterminants calendaires et climatiques.
+  \end{alertblock}
+\end{frame}
+
+% ============================================================
+\section{Matériel et méthodes}
+\begin{frame}{Cadre d'étude et données}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Officine de proximité, Porto-Novo (Bénin)}
+        \begin{itemize}
+          \item Climat subéquatorial : 4 saisons (grandes et petites saisons sèches et pluvieuses).
+          \item Ouverte du lundi au samedi ; jours de garde le dimanche en rotation.
+          \item Registre informatisé des ventes : dispensations journalières de fumarate ferreux, du 20/01/2022 au 31/01/2026.
+          \item 1\,473 jours calendaires $-$ 157 dimanches sans garde (zéro \emph{certain}) $=$ \textbf{1\,316 jours d'ouverture}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Variable dépendante}
+        $Y_i$ = nombre d'unités vendues le jour $i$.
+      \end{block}
+      \begin{block}{Covariables (Tableau 1)}
+        Météorologiques : précipitations, température.\\[2mm]
+        Calendaires : jour de garde, vacances scolaires, indicatrices du jour de la semaine, saison climatique.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tableau 1 -- Variables explicatives}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Variable} & \textbf{Description} & \textbf{Type} \\
+      \midrule
+      Precipitation\_Journaliere & Moyenne journalière de précipitations (mm) & Continue \\
+      Temperature\_Journaliere & Température moyenne journalière (\textdegree C) & Continue \\
+      Jour\_De\_Garde & 1 si jour de garde de la pharmacie, 0 sinon & Binaire \\
+      Vacance & 1 si période de vacances scolaires, 0 sinon & Binaire \\
+      Lundi à Samedi & Indicatrices du jour de la semaine (réf. : Dimanche) & Binaire \\
+      Saison\_Du\_Jour & Saison climatique (réf. : grande saison des pluies) & Catégorielle \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{Spécification des modèles (1/3) -- Poisson et binomiale négative}
+  \begin{block}{Modèle de Poisson}
+    \[
+      Y_i \mid X_i \sim \mathcal{P}(\lambda_i), \qquad \ln \lambda_i = \beta^\top X_i,
+      \qquad E(Y_i\mid X_i) = \mathrm{Var}(Y_i\mid X_i) = \lambda_i
+    \]
+    Hypothèse centrale : \textbf{équidispersion}.
+  \end{block}
+  \begin{block}{Modèle binomial négatif (NB2) -- mélange Poisson-Gamma, $\alpha > 0$}
+    \[
+      P(Y_i = y_i \mid X_i) = \frac{\Gamma(y_i + \alpha^{-1})}{\Gamma(\alpha^{-1})\, y_i!}
+        \left(\frac{\alpha^{-1}}{\alpha^{-1} + \mu_i}\right)^{\alpha^{-1}}
+        \left(\frac{\mu_i}{\alpha^{-1} + \mu_i}\right)^{y_i}
+    \]
+    \[
+      E(Y_i \mid X_i) = \mu_i = \exp(\beta^\top X_i), \qquad
+      \mathrm{Var}(Y_i \mid X_i) = \mu_i (1 + \alpha \mu_i)
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Spécification des modèles (2/3) -- ZIP et ZINB}
+  \begin{block}{Poisson à inflation de zéros (ZIP, Lambert 1992)}
+    \[
+      P(Y_i = y_i) =
+      \begin{cases}
+        \omega_i + (1-\omega_i)\, e^{-\lambda_i} & y_i = 0 \\
+        (1-\omega_i)\, e^{-\lambda_i} \dfrac{\lambda_i^{y_i}}{y_i!} & y_i = 1,2,\dots
+      \end{cases}
+      \qquad
+      \mathrm{logit}(\omega_i) = \gamma^\top W_i,\ \ \ln \lambda_i = \beta^\top X_i
+    \]
+    \[
+      E(Y_i \mid X_i, W_i) = (1-\omega_i)\lambda_i, \qquad
+      \mathrm{Var}(Y_i \mid X_i, W_i) = (1 + \omega_i \lambda_i)\, E(Y_i \mid X_i, W_i)
+    \]
+  \end{block}
+  \begin{block}{Binomiale négative à inflation de zéros (ZINB, Greene 1994)}
+    Composante de comptage NB$(\alpha, \mu_i)$ : capte conjointement l'hétérogénéité inobservée ($\alpha$) et les zéros structurels ($\omega_i$).
+    \[
+      E(Y_i \mid X_i, W_i) = (1-\omega_i)\mu_i, \qquad
+      \mathrm{Var}(Y_i \mid X_i, W_i) = (1 + \alpha + \omega_i \mu_i)\, E(Y_i \mid X_i, W_i)
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Spécification des modèles (3/3) -- Hurdle (HUP et HUNB, Mullahy 1986)}
+  \begin{block}{Structure en deux parties indépendantes}
+    Modèle binaire logit de probabilité $\pi_i = P(Y_i > 0 \mid Z_i)$ \ + \ distribution tronquée à zéro (Poisson tronquée pour HUP, binomiale négative tronquée pour HUNB).
+    \[
+      P(Y_i = y_i) =
+      \begin{cases}
+        1 - \pi_i & y_i = 0 \\[1mm]
+        \pi_i \dfrac{f(y_i ; \lambda_i)}{1 - f(0 ; \lambda_i)} & y_i \geq 1
+      \end{cases}
+    \]
+    avec, pour HUP : $\pi_i \dfrac{e^{-\lambda_i} \lambda_i^{y_i} / y_i!}{1 - e^{-\lambda_i}}$ \quad et \quad
+    pour HUNB : $\pi_i \dfrac{\left(1 + \frac{\mu_i}{r}\right)^{-r}}{1 - \left(1+\frac{\mu_i}{r}\right)^{-r}}\,
+      \dfrac{\Gamma(y_i + r)}{\Gamma(r)\, y_i!}
+      \left(\frac{\mu_i}{\mu_i + r}\right)^{y_i}\left(\frac{r}{\mu_i + r}\right)^{r}$
+  \end{block}
+  \begin{block}{Différence conceptuelle}
+    \textbf{Zero-inflated} : mélange (masse en zéro + comptage pouvant produire des zéros). \quad
+    \textbf{Hurdle} : séparation stricte entre zéros et comptages strictement positifs.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Démarche statistique, tests et critères de sélection}
+  Traitements sous \textbf{Python} (pandas, numpy, statsmodels, scipy.stats) -- quatre étapes :
+  \begin{enumerate}
+    \item \textbf{Diagnostics préliminaires} : multicolinéarité (VIF $< 5$), stationnarité (ADF, KPSS), autocorrélation (Durbin-Watson, Ljung-Box), surdispersion (Cameron-Trivedi, 1990), score d'excès de zéros (Van den Broek, 1995).
+    \item \textbf{Estimation et comparaison} : maximum de vraisemblance, partition chronologique 80/20 (coupure au 12/04/2025, test de 264 jours) ; log-vraisemblance, AIC, BIC, dispersion de Pearson, ratio zéros observés/attendus, test de Vuong (1989).
+    \item \textbf{Validation temporelle} : validation croisée en fenêtre élargissante sur 4 plis (logscore, RMSE, MAE).
+    \item \textbf{Diagnostics de calibration} : rootogrammes suspendus (Kleiber et Zeileis, 2016), PIT randomisé, QQ-plot, Hosmer-Lemeshow ($B = 500$).
+  \end{enumerate}
+\end{frame}
+
+% ============================================================
+\section{Résultats}
+\begin{frame}{Analyse exploratoire -- statistiques descriptives}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Ventes journalières ($n = 1\,316$)}
+        \begin{itemize}
+          \item Moyenne : \textbf{1,807} unité (médiane = 1 ; Q1 = 0 ; Q3 = 3 ; max = 24).
+          \item Variance : 6,335 (écart-type = 2,517).
+          \item VMR = \textbf{3,51} ; CV = 1,393 ; asymétrie = 2,311 ; kurtosis = 11,833.
+        \end{itemize}
+      \end{block}
+      \begin{alertblock}{Excès de zéros}
+        44,68\,\% de journées sans vente (588 jours) contre 16,41\,\% attendues sous Poisson $\Rightarrow$ ratio obs./att. = \textbf{2,73}.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Profil hebdomadaire (Tableau 2)}
+        \centering\small
+        \begin{tabular}{@{}lrrr@{}}
+          \toprule
+          Jour & $n$ & Moyenne & \% zéros \\
+          \midrule
+          Lundi & 210 & 2,314 & 34,8 \\
+          Mardi & 210 & 2,119 & 40,5 \\
+          Mercredi & 210 & 1,857 & 43,8 \\
+          Jeudi & 211 & 1,711 & 45,5 \\
+          Vendredi & 211 & 1,550 & 45,0 \\
+          Samedi & 211 & 1,521 & 48,3 \\
+          Dimanche & 53 & 0,906 & \textbf{84,9} \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \small VMR annuel entre 2,856 (2024) et 4,481 (2023) : surdispersion \textbf{structurelle} ; grande saison des pluies la plus active (2,066 unités/jour).
+\end{frame}
+
+\begin{frame}{Tests préliminaires}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{@{}llll@{}}
+      \toprule
+      \textbf{Test} & \textbf{Statistique} & \textbf{$p$-value} & \textbf{Conclusion} \\
+      \midrule
+      ADF (stationnarité) & $-34{,}70$ & $< 10^{-15}$ & série stationnaire en niveau \\
+      KPSS & 0,271 & 0,10 & stationnarité non rejetée \\
+      Durbin-Watson & 1,92 & -- & pas d'autocorrélation d'ordre 1 \\
+      VIF (max) & 4,606 & -- & pas de multicolinéarité problématique \\
+      Cameron-Trivedi & $t = 5{,}04$ & $2{,}34 \times 10^{-7}$ & \textbf{équidispersion rejetée} \\
+      Van den Broek & $S = 937{,}76$ & $6{,}07 \times 10^{-206}$ & \textbf{excès de zéros confirmé} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \begin{block}{Lecture}
+    Sous $\lambda = 1{,}81$, la probabilité d'une journée sans vente serait de 16,40\,\% contre 44,70\,\% observés : violation nette de l'hypothèse d'équidispersion de Poisson.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Figure 1 -- Distribution empirique des ventes journalières}
+  \centering
+  \includegraphics[width=0.95\textwidth]{figure1_distribution_ventes.png}
+  \begin{itemize}
+    \item Inflation marquée des zéros et surdispersion de la série.
+    \item La moyenne mobile ne révèle aucune tendance de fond, mais des fluctuations de niveau d'une année à l'autre.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Comparaison des six modèles (Tableau 3)}
+  \begin{table}
+    \centering
+    \scriptsize
+    \begin{tabular}{@{}lrrrrrrrrr@{}}
+      \toprule
+      \textbf{Modèle} & $k$ & LogLik & AIC & BIC & \makecell{Zéros\\att.} & \makecell{Ratio\\obs/att} & \makecell{Disp.\\Pearson} & \makecell{MAE\\test} & \makecell{RMSE\\test} \\
+      \midrule
+      \textbf{ZINB} & 19 & $-1858{,}82$ & \textbf{3755,64} & \textbf{3849,85} & 475,09 & 1,002 & 1,068 & 1,814 & 2,515 \\
+      Hurdle NB & 28 & $\mathbf{-1855{,}56}$ & 3767,11 & 3905,95 & 476,00 & 1,000 & 1,082 & 1,817 & 2,513 \\
+      Binomiale nég. & 15 & $-1893{,}14$ & 3816,29 & 3890,66 & 451,14 & 1,055 & 1,010 & \textbf{1,809} & \textbf{2,506} \\
+      ZIP & 18 & $-1954{,}65$ & 3945,30 & 4034,55 & 475,39 & 1,001 & 1,472 & 1,813 & 2,512 \\
+      Hurdle Poisson & 28 & $-1950{,}09$ & 3956,17 & 4095,01 & 476,00 & 1,000 & 1,502 & 1,814 & 2,510 \\
+      Poisson & 14 & $-2367{,}01$ & 4762,02 & 4831,44 & 185,36 & 2,568 & 3,625 & 1,815 & 2,510 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{1mm}
+  \footnotesize Échantillon d'entraînement : 476 zéros observés ; métriques prédictives sur l'échantillon de test (264 jours).
+\end{frame}
+
+\begin{frame}{Trois enseignements majeurs}
+  \begin{block}{1. Une composante binomiale négative est incontournable}
+    Écart d'AIC Poisson $\rightarrow$ NB : \textbf{946 points}. La variance conditionnelle (au-delà des zéros) est authentiquement surdispersée ; ZIP et Hurdle Poisson conservent une surdispersion résiduelle (dispersion de Pearson : 1,472 et 1,502).
+  \end{block}
+  \begin{block}{2. L'inflation de zéros améliore encore la vraisemblance}
+    Le NB capture 94,8\,\% des zéros (ratio = 1,055), mais le \textbf{ZINB} obtient les meilleurs AIC (3755,6) et BIC (3849,85) : $-60{,}64$ points d'AIC face au NB et $-11{,}47$ face au Hurdle NB.
+  \end{block}
+  \begin{block}{3. Tests de Vuong (modèles non emboîtés)}
+    \begin{itemize}
+      \item NB $>$ ZIP ($V = 2{,}24$, $p = 0{,}025$) et NB $>$ Hurdle Poisson ($V = 2{,}42$, $p = 0{,}016$).
+      \item Hurdle NB $>$ NB ($V = -2{,}81$, $p = 0{,}0049$) ; \textbf{ZINB $>$ Hurdle NB} ($V = 2{,}26$, $p = 0{,}024$).
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Effets estimés du ZINB -- composante de comptage (Tableau 4a)}
+  \centering
+  \scriptsize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Variable} & $\exp(\beta)$ & IC 95\,\% & $p$-value \\
+    \midrule
+    Constante & 7,1767 & [0,4249 ; 121,2177] & 0,1718 \\
+    Precipitation\_Journaliere & 0,9897 & [0,9741 ; 1,0055] & 0,1991 \\
+    Temperature\_Journaliere & 0,9971 & [0,9052 ; 1,0984] & 0,9535 \\
+    Jour\_De\_Garde & 0,9956 & [0,8258 ; 1,2003] & 0,9628 \\
+    Vacance & 1,0703 & [0,8717 ; 1,3142] & 0,5162 \\
+    Lundi & 0,5167 & [0,2661 ; 1,0035] & 0,0512 \\
+    Mardi & 0,5130 & [0,2635 ; 0,9986] & 0,0495 \\
+    Mercredi & 0,4881 & [0,2499 ; 0,9532] & 0,0357 \\
+    Jeudi & 0,4319 & [0,2208 ; 0,8448] & 0,0142 \\
+    Vendredi & 0,3848 & [0,1972 ; 0,7508] & 0,0051 \\
+    Samedi & 0,3795 & [0,1940 ; 0,7421] & 0,0046 \\
+    Saison (sèches / petites pluies) & 0,79--0,89 & IC incluant 1 & $> 0,05$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2mm}
+  \footnotesize Référence : Dimanche. IRR $=$ rapports de taux d'incidence.
+\end{frame}
+
+\begin{frame}{Effets estimés du ZINB -- composante logit d'inflation (Tableau 4b)}
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Variable} & $\exp(\gamma)$ & IC 95\,\% & $p$-value \\
+    \midrule
+    Constante & 0,5082 & [0,3758 ; 0,6872] & $< 10^{-4}$ \\
+    Jour\_De\_Garde & 0,6710 & [0,4085 ; 1,1022] & 0,1151 \\
+    Vacance & 0,7808 & [0,5073 ; 1,2015] & 0,2605 \\
+    \textbf{Dimanche (garde)} & \textbf{14,4550} & [5,5315 ; 37,7745] & $< 10^{-4}$ \\
+    \bottomrule
+  \end{tabular}
+  \begin{block}{Lecture}
+    \begin{itemize}
+      \item Seul \textbf{dimanche} est significatif : un dimanche de garde multiplie par \textbf{14,46} les cotes d'un zéro structurel (clientèle dominicale de dépannage).
+      \item Garde en semaine et vacances : effets non significatifs.
+      \item Comptage (hors zéro structurel) : IRR décroissant de 0,513 (mardi) à 0,380 (samedi), référence dominicale ; météo et saisons non significatives au seuil de 5\,\%.
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Validation croisée temporelle -- ZINB vs NB (Tableau 5)}
+  \begin{table}
+    \centering
+    \scriptsize
+    \begin{tabular}{@{}crrccccc rr@{}}
+      \toprule
+      \textbf{Pli} & $n$ entr. & $n$ valid. & \makecell{Logscore\\ZINB} & \makecell{Logscore\\NB} & $\Delta$\makecell{\\logscore} & \makecell{RMSE\\ZINB} & \makecell{MAE\\ZINB} & \makecell{Zéros\\obs.} & \makecell{Zéros\\att.} \\
+      \midrule
+      1 & 210 & 210 & $-1{,}9553$ & $-1{,}9174$ & $-0{,}0379$ & 2,8791 & 2,0588 & 96 & 91,60 \\
+      2 & 420 & 211 & $-1{,}8302$ & $-1{,}9114$ & $+0{,}0812$ & 2,9984 & 1,9963 & 98 & 91,96 \\
+      3 & 631 & 210 & $-1{,}6527$ & $-1{,}6903$ & $+0{,}0376$ & 2,0864 & 1,6918 & 103 & 91,81 \\
+      4 & 841 & 211 & $-1{,}8148$ & $-1{,}8374$ & $+0{,}0226$ & 2,3320 & 1,7556 & 87 & 99,71 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \begin{block}{Lecture}
+    \begin{itemize}
+      \item ZINB supérieur en logscore sur \textbf{3 plis sur 4} ($\Delta$ logscore moyen $= +0{,}026$).
+      \item Pli 1 ($n = 210$) : volume insuffisant pour identifier l'équation d'inflation.
+      \item Zéros attendus par le ZINB (91,6 à 99,7) suivent étroitement les zéros observés (87 à 103).
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Diagnostics du modèle retenu (Tableau 6) et calibration (Tableau 7)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{table}
+        \centering
+        \footnotesize
+        \begin{tabular}{@{}lll@{}}
+          \toprule
+          \textbf{Indicateur} & \textbf{Valeur} & \textbf{Attendu} \\
+          \midrule
+          Excès zéros vs NB (préd.) & 0,0584 & $p > 0{,}05$ \\
+          Dispersion de Pearson & 1,068 & $\approx 1$ \\
+          Durbin-Watson & 1,929 & 2 \\
+          Ljung-Box (7/14/28) & 0,82 / 0,94 / 0,69 & $p > 0{,}05$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \begin{table}
+        \centering
+        \small
+        \begin{tabular}{@{}ll@{}}
+          \toprule
+          \multicolumn{2}{@{}l}{\textbf{Hosmer-Lemeshow}} \\
+          \midrule
+          Statistique & 27,39 \\
+          $p$-value simulée ($B = 500$) & 0,6035 \\
+          Décision (seuil 5\,\%) & $H_0$ non rejetée \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Bonne spécification distributionnelle}
+        \begin{itemize}
+          \item Rootogrammes suspendus : ajustement exact en $k = 0$ ; écarts résiduels faibles ($-0{,}06$ à $+0{,}03$).
+          \item PIT randomisé uniforme ; QQ-plot aligné sur la diagonale.
+          \item Hors échantillon (264 jours), le NB simple reste légèrement meilleur en prévision : MAE 1,809 contre 1,814 ; RMSE 2,506 contre 2,515 ; logscore $-1{,}801$ contre $-1{,}813$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Figure 2 -- Rootogrammes du modèle ZINB}
+  \centering
+  \includegraphics[width=0.95\textwidth]{figure2_rootogrammes_zinb.png}
+
+  \vspace{2mm}
+  \small Le ZINB corrige le profil « en creux » observé pour les modèles ZIP et Hurdle Poisson.
+\end{frame}
+
+\begin{frame}{Figure 3 -- ACF, PIT randomisé et QQ-plot du modèle ZINB}
+  \centering
+  \includegraphics[width=0.95\textwidth]{figure3_acf_pit_qq_zinb.png}
+
+  \vspace{2mm}
+  \small Aucune autocorrélation sérielle résiduelle ; calibration et conformité distributionnelle validées.
+\end{frame}
+
+\begin{frame}{Évaluation prédictive hors échantillon (Tableau 8, 264 jours)}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      \textbf{Modèle} & MAE\_test & RMSE\_test & logscore\_test \\
+      \midrule
+      ZINB & 1,8140 & 2,5151 & $-1{,}8127$ \\
+      Hurdle NB & 1,8168 & 2,5131 & $-1{,}8158$ \\
+      \textbf{Binomiale négative} & \textbf{1,8088} & \textbf{2,5055} & $\mathbf{-1{,}8010}$ \\
+      ZIP & 1,8134 & 2,5124 & $-1{,}9743$ \\
+      Hurdle Poisson & 1,8136 & 2,5097 & $-1{,}9736$ \\
+      Poisson & 1,8153 & 2,5102 & $-2{,}3029$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \begin{block}{Lecture}
+    Le ZINB domine en ajustement global, mais le NB simple demeure l'alternative \textbf{parcimonieuse} la plus robuste en prévision hors échantillon.
+  \end{block}
+\end{frame}
+
+% ============================================================
+\section{Discussion}
+\begin{frame}{Discussion -- Portée méthodologique et économique}
+  \begin{block}{Deux mécanismes disjoints (Cragg, 1971 ; Mullahy, 1986 ; Lambert, 1992)}
+    \begin{enumerate}
+      \item \textbf{Occurrence d'une vente} : gouvernée par le régime de fréquentation ; les dimanches de garde multiplient par 14,46 le risque de journée blanche.
+      \item \textbf{Intensité conditionnelle} : dynamique hebdomadaire distincte, plus soutenue en début de semaine (IRR de 0,51 à 0,38 du mardi au samedi).
+    \end{enumerate}
+  \end{block}
+  \begin{block}{Inférence et gestion}
+    \begin{itemize}
+      \item La perte de significativité des variables de garde en semaine, de vacances et de saison au passage Poisson $\rightarrow$ NB/ZINB illustre la mise en garde de Cameron et Trivedi (1998) : fausses significativités par sous-estimation des erreurs-types sous surdispersion.
+      \item Sur le plan opérationnel : \textbf{différencier la gestion des stocks selon le type de journée} plutôt que de raisonner sur une moyenne hebdomadaire agrégée.
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Limites et perspectives}
+  \begin{block}{Quatre limites principales}
+    \begin{enumerate}
+      \item \textbf{Pas d'indicateur de rupture de stock} : zéro de demande \emph{vs} zéro d'offre indiscernables $\Rightarrow$ contamination possible de la composante logit (Wang et al., 2025).
+      \item \textbf{Arbitrage ajustement / parcimonie} : le test prédictif d'excès de zéros face au NB est à la limite du seuil ($p = 0{,}0584$) ; l'échantillon de test final avantage légèrement le NB simple.
+      \item \textbf{Effectif réduit de la référence} : 53 dimanches de garde seulement $\Rightarrow$ intervalles de confiance larges.
+      \item \textbf{Portée monocentrique} : une seule spécialité, une seule officine.
+    \end{enumerate}
+  \end{block}
+  \begin{block}{Perspectives}
+    Variable de disponibilité des stocks (demande latente) ; queues plus lourdes ; modèles dynamiques de comptage (INGARCH, INAR) ; extension multivariée au portefeuille de spécialités.
+  \end{block}
+\end{frame}
+
+% ============================================================
+\section{Conclusion}
+\begin{frame}{Conclusion}
+  \begin{block}{Résultats}
+    \begin{itemize}
+      \item 1\,316 jours d'ouverture, officine de Porto-Novo : inadéquation nette du Poisson face à la surdispersion (VMR $= 3{,}51$) et à l'excès de zéros (44,7\,\%).
+      \item Le \textbf{ZINB} s'impose en ajustement global (AIC $= 3\,755{,}64$), en tests non emboîtés (Vuong $p = 0{,}024$ face au Hurdle NB) et en calibration distributionnelle.
+      \item Le \textbf{NB} demeure une alternative parcimonieuse robuste en prévision hors échantillon.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Apport}
+    En dissociant le \textbf{risque de journée blanche} lors des dimanches de garde de l'\textbf{intensité hebdomadaire} des dispensations, l'approche fournit un cadre analytique pertinent pour affiner l'anticipation de la demande en pharmacie d'officine.
+  \end{block}
+  \centering
+  \vspace{3mm}
+  {\Large Merci de votre attention -- Questions ?}
+\end{frame}
+
+% ============================================================
+\appendix
+
+\begin{frame}{Références principales (1/2)}
+  \scriptsize
+  \begin{itemize}
+    \item Akaike, H. (1974). A new look at the statistical model identification. \emph{IEEE Trans. Automatic Control}, 19(6), 716--723.
+    \item Atikankul, Y., \& Jornsatian, C. (2025). The Negative Binomial-Bilal Distribution. \emph{Pak. J. Stat. Oper. Res.}, 619--630.
+    \item Bektashi et al. (2022). Dispersion of Count Data: A Case Study of Poisson Distributions and Its Limitations. \emph{Asian J. Prob. Stat.}, 10(2), 18--28.
+    \item Blasco-Moreno, A. et al. (2019). What does a zero mean? \emph{Methods in Ecology and Evolution}, 10, 949--959.
+    \item Cameron, A. C., \& Trivedi, P. K. (1990). Regression-based tests for overdispersion in the Poisson model. \emph{J. Econometrics}, 46, 347--364.
+    \item Cameron, A. C., \& Trivedi, P. K. (1998, 2013). \emph{Regression Analysis of Count Data}. Cambridge University Press.
+    \item Cragg, J. (1971). Some Statistical Models for Limited Dependent Variables. \emph{Econometrica}, 39, 829--844.
+    \item Dupuy, J.-F. (2018). \emph{Modèles linéaires généralisés}. Notes de cours, INSA Rennes.
+    \item Feng, C. (2021). A comparison of zero-inflated and hurdle models. \emph{J. Stat. Distr. Appl.}, 8.
+    \item Gardner, W. et al. (1995). Regression analyses of counts and rates. \emph{Psychological Bulletin}, 118(3), 392--404.
+    \item Greene, W. H. (1994). Accounting for Excess Zeros and Sample Selection. NYU WP No. EC-94-10.
+    \item Haslett, J. et al. (2020). Modelling Excess Zeros in Count Data. \emph{Int. Stat. Review}, 90, 216--236.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Références principales (2/2)}
+  \scriptsize
+  \begin{itemize}
+    \item Hu, M.-C. et al. (2011). Zero-inflated and Hurdle Models of Count Data with Extra Zeros. \emph{Am. J. Drug Alcohol Abuse}, 37, 367--375.
+    \item Kleiber, C., \& Zeileis, A. (2016). Visualizing Count Data Regressions Using Rootograms. \emph{The American Statistician}, 70, 296--303.
+    \item Lambert, D. (1992). Zero-inflated Poisson regression. \emph{Technometrics}, 34, 1--14.
+    \item McCullagh, P., \& Nelder, J. A. (1989). \emph{Generalized Linear Models} (2e éd.). Chapman and Hall.
+    \item Mullahy, J. (1986). Specification and testing of some modified count data models. \emph{J. Econometrics}, 33, 341--365.
+    \item Ng'ombe, J. N. et al. (2022). A Bayesian zero-one inflated beta modeling. \emph{Q Open}, 2(1), qoac015.
+    \item Nketia, K., \& De Souza, D. D. (2024). Using zero-inflated and hurdle regression models to analyse schistosomiasis data. \emph{PLOS ONE}, 19.
+    \item Pittman, B. et al. (2020). Models for analyzing zero-inflated and overdispersed count data. \emph{Nicotine \& Tobacco Research}.
+    \item Schwarz, G. (1978). Estimating the dimension of a model. \emph{Ann. Stat.}, 6(2), 461--464.
+    \item Sidumo, B. et al. (2023). Count Regression and Machine Learning Techniques for Zero-Inflated Overdispersed Count Data. \emph{Annals of Data Science}.
+    \item Van den Broek, J. (1995). A score test for zero inflation in a Poisson distribution. \emph{Biometrics}, 51(2), 738--743.
+    \item Vuong, Q. (1989). Likelihood Ratio Tests for Model Selection and Non-Nested Hypotheses. \emph{Econometrica}, 57, 307--333.
+    \item Wang, Y. et al. (2025). FreshRetailNet-50K. arXiv:2505.16319.
+    \item Zeileis, A., Kleiber, C., \& Jackman, S. (2008). Regression Models for Count Data in R. \emph{J. Stat. Software}, 27, 1--25.
+  \end{itemize}
+\end{frame}
+
+\end{document}
